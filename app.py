@@ -232,6 +232,33 @@ def process_history_data(data):
     
     return processed
 
+
+def get_empty_analytics_payload():
+    """Return a stable analytics response when no valid history data is available."""
+    return {
+        'top_sites': {},
+        'activity_by_hour': {hour: 0 for hour in range(24)},
+        'activity_by_day': {},
+        'categories': {
+            'Search': 0,
+            'Social': 0,
+            'Media': 0,
+            'Shopping': 0,
+            'Education': 0,
+            'News': 0,
+            'Entertainment': 0,
+            'Technology': 0,
+            'Finance': 0,
+            'Travel': 0,
+            'Other': 0
+        },
+        'total_visits': 0,
+        'unique_domains': 0,
+        'first_visit': None,
+        'last_visit': None,
+        'daily_visits': {}
+    }
+
 @app.route('/', methods=['GET', 'POST'])
 def index():
     if request.method == 'POST':
@@ -265,6 +292,9 @@ def analyze():
         # Load and process the data to pass to template
         raw_data = load_history_data(filepath)
         processed_data = process_history_data(raw_data)
+        if not processed_data:
+            return render_template('analyze.html', filepath=filepath, data=get_empty_analytics_payload())
+
         df = pd.DataFrame(processed_data)
         
         return render_template('analyze.html', 
@@ -291,6 +321,12 @@ def get_analytics():
     
     raw_data = load_history_data(filepath)
     processed_data = process_history_data(raw_data)
+
+    if not processed_data:
+        return jsonify({
+            'status': 'success',
+            'data': get_empty_analytics_payload()
+        })
     
     # Print analysis to console
     # print_analysis_report(processed_data)
